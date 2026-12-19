@@ -2,6 +2,8 @@
 
 从厦门的海到澳门的 JX 安可。11 次出发，一段可录屏的像素列车旅行。默认年份 2026 可改。所有画面由浏览器生成或来自用户选取的本地媒体，无后端或模型调用。
 
+[▶ 在线体验《周末出逃记》](https://yameya123.github.io/Summary/)
+
 ## 启动
 
 使用 Node 24 和 npm，运行 `npm ci`、`npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`。运行 `npm run build` 得到可离线打开的 dist/index.html。用固定地址或相同路径打开，避免浏览器存储来源变化。
