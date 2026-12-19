@@ -1,0 +1,7 @@
+node_modules/
+.cache/
+dist/
+*.zip
+*.png
+*.mp4
+*.mov
