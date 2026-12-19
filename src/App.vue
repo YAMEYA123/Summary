@@ -2,7 +2,7 @@
 import { ref, computed, watch, onMounted } from "vue";
 import Land from "./Land.vue";
 import Photo from "./Photo.vue";
-import { compose, layouts, stops, type Trip } from "./route";
+import { compose, layouts, stopsFor, type Trip } from "./route";
 import {
   blank,
   save,
@@ -45,16 +45,16 @@ const visited = computed(() => p.value.trips.filter((x) => x.seen).length);
 const wall = computed(() =>
   timeline.value.result.flatMap((s) => s.parts[0].files.slice(0, 1)),
 );
+import { notes, recorded } from "./notes";
 const chapter = computed(() => {
   let s = scene.value;
-  return s?.t.id === 8
-    ? stops[
-        Math.min(
-          4,
-          Math.floor(((clock.value - s.start) / (s.end - s.start)) * 5),
-        )
-      ]
-    : "";
+  if (!s) return "";
+  const places = stopsFor(s.t.id);
+  return (
+    places[
+      Math.floor(((clock.value - s.start) / (s.end - s.start)) * places.length)
+    ] || ""
+  );
 });
 const subtitle = computed(() =>
   p.value.trips[0].name === "厦门" && p.value.trips[10].name === "澳门"
@@ -66,7 +66,10 @@ const phrase = computed(() => {
   if (!s) return "";
   const progress = (clock.value - s.start) / (s.end - s.start);
   if (progress < 0.2 || progress > 0.8) return s.t.line;
-  if (s.t.id === 8) return "国庆长线 · " + chapter.value;
+  if (chapter.value)
+    return (
+      (s.t.id === 8 ? "11 天三国游" : "菲律宾潜水线") + " · " + chapter.value
+    );
   const tags = s.t.tags.split(/[、，]/).filter(Boolean);
   return tags[Math.floor(((progress - 0.2) / 0.6) * tags.length)] || s.t.line;
 });
@@ -194,7 +197,10 @@ async function add(e: Event, dir = false) {
       busy.value = "本地分析 " + (j + 1) + " / " + files.length;
       try {
         const a = await analyze(f);
-        target.files.push({ ...a, stop: target.id === 8 ? stop.value : "" });
+        target.files.push({
+          ...a,
+          stop: stopsFor(target.id).includes(stop.value) ? stop.value : "",
+        });
       } catch {
         bad.push(f.name);
       }
@@ -380,7 +386,24 @@ function recover(e: Event) {
         ><b>记忆碎片　{{ visited }} / 11</b>
       </header>
       <h2>出逃路线</h2>
-      <p>选一站重游，播完点亮一颗星。</p>
+      <p>
+        苏A牛马出逃档案 · {{ notes.length }} 篇笔记，{{
+          recorded
+        }}
+        趟标注不请假。
+      </p>
+      <details class="journal">
+        <summary>翻阅我的小红书笔记</summary>
+        <template v-for="t in p.trips" :key="t.id"
+          ><a
+            v-if="notes[t.id]"
+            :href="notes[t.id].url"
+            target="_blank"
+            rel="noopener noreferrer"
+            >{{ notes[t.id].title }} ↗</a
+          ></template
+        >
+      </details>
       <div class="path">
         <button
           v-for="(t, i) in p.trips"
@@ -416,6 +439,14 @@ function recover(e: Event) {
         ><label>目的地<input v-model="current.name" /></label>
       </div>
       <label>旅行关键词<input v-model="current.tags" /></label>
+      <a
+        v-if="notes[current.id]"
+        class="source"
+        :href="notes[current.id].url"
+        target="_blank"
+        rel="noopener noreferrer"
+        >{{ notes[current.id].title }} ↗</a
+      >
       <label>画面字幕<input v-model="current.line" /></label>
       <div class="fields">
         <label>成就<input v-model="current.badge" /></label
@@ -437,10 +468,10 @@ function recover(e: Event) {
           </select></label
         >
       </div>
-      <label v-if="current.id === 8"
+      <label v-if="stopsFor(current.id).length"
         >本批素材停靠点<select v-model="stop">
           <option value="">整段旅程</option>
-          <option v-for="s in stops">{{ s }}</option>
+          <option v-for="s in stopsFor(current.id)">{{ s }}</option>
         </select></label
       >
       <div class="flex">
@@ -468,8 +499,11 @@ function recover(e: Event) {
             a.stop || a.name
           }}</small>
           <div>
-            <button @click="a.star = !a.star">{{ a.star ? "★" : "☆" }}</button
-            ><button @click="move(current.files, j, j - 1)">←</button
+            <button @click="a.star = !a.star">
+              {{ a.star ? "★" : "☆" }}</button><button
+              @click="move(current.files, j, j - 1)"
+            >
+              ←</button
             ><button @click="move(current.files, j, j + 1)">→</button
             ><button
               @click="
@@ -605,13 +639,20 @@ function recover(e: Event) {
             clock > scene.end - 2
               ? "★ 通关"
               : shot?.files[0]?.stop ||
-                (scene.t.id === 8 ? "国庆大长线" : "✦　新地图解锁")
-          }}</b
-          ><template v-if="shot?.files.length"
+                (notes[scene.t.id]?.noLeave
+                  ? "✦ 不请假通关挑战"
+                  : scene.t.id === 8
+                    ? "中秋国庆 · 11 天"
+                    : scene.t.id === 4
+                      ? "海岛三站"
+                      : scene.t.id === 9
+                        ? "单休看 con"
+                        : "JX 演唱会")
+          }}</b><template v-if="shot?.files.length"
             ><h2>{{ scene.t.name }}</h2>
             <strong>{{ scene.t.line }}</strong></template
           >
-          <p v-else>{{ scene.t.id === 8 ? chapter : scene.t.badge }}</p>
+          <p v-else>{{ chapter || scene.t.badge }}</p>
         </section>
       </template>
       <template v-else>

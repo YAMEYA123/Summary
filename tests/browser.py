@@ -24,6 +24,12 @@ with sync_playwright() as pw, TemporaryDirectory(dir='.') as tmp:
     image=a.screenshot(path='dist/home.png')
     a.get_by_text('旅行地图').click()
     assert a.locator('.path button').count()==11
+    assert a.locator('.journal a').count()==10
+    assert '7 趟标注不请假' in a.inner_text('main')
+    assert a.locator('.journal a').nth(4).get_attribute('href').endswith('3ur0h2E1v7u')
+    a.locator('.path button').nth(4).click()
+    assert '薄荷岛' in a.inner_text('.caption')
+    a.keyboard.press('Escape')
     a.locator('.path button').nth(8).click()
     a.wait_for_timeout(180)
     assert '阿姆斯特丹' in a.inner_text('.caption'),a.inner_text('.caption')

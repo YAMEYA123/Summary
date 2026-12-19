@@ -3,7 +3,7 @@ export const route = [
     "1 月",
     "厦门",
     "新年第一飞，周末看海",
-    "把新年第一飞，花在一个周末的海上。",
+    "新年第一飞，周末就去厦门看海。",
     "听海者",
     "sea",
   ],
@@ -11,7 +11,7 @@ export const route = [
     "1 月",
     "西双版纳",
     "冬天也能钻进热带",
-    "一月，往热带里躲一躲。",
+    "不用请假，也能从一月钻进热带。",
     "反季节玩家",
     "forest",
   ],
@@ -19,7 +19,7 @@ export const route = [
     "3 月",
     "成都 / 毕棚沟",
     "凌晨落地、雪山、火锅和极限返程",
-    "凌晨落地，雪山接火锅，再冲回程。",
+    "凌晨落地，雪山接火锅，返程才是极限运动。",
     "冰火双修",
     "snow",
   ],
@@ -27,15 +27,15 @@ export const route = [
     "4 月",
     "银川",
     "清明三天，西北旷野",
-    "三天假期，换一整片旷野。",
+    "清明三天，西北的旷野比想象中松弛。",
     "旷野漫游者",
     "sand",
   ],
   [
     "4 月",
     "菲律宾",
-    "薄荷岛、海龟、潜水和海岛生活",
-    "潜进薄荷岛的蓝，跟海龟打个照面。",
+    "薄荷岛、Oslob、墨宝、海龟与潜水",
+    "从薄荷岛到 Oslob，再到墨宝。下水，找海龟！",
     "海龟队友",
     "sea",
   ],
@@ -43,7 +43,7 @@ export const route = [
     "7 月",
     "景德镇",
     "摆烂式周末，陶瓷与高铁",
-    "高铁负责快，我负责慢。",
+    "高铁负责赶路，我负责摆烂和看陶瓷。",
     "周末慢放",
     "city",
   ],
@@ -51,7 +51,7 @@ export const route = [
     "9 月",
     "贵州安顺",
     "瀑布、飞行和周末冲刺",
-    "周末打个飞的，去听瀑布。",
+    "打个飞的去看瀑布，周末冲刺成功。",
     "追瀑人",
     "forest",
   ],
@@ -59,15 +59,15 @@ export const route = [
     "9 月",
     "桂林阳朔",
     "山水、骑行和短途往返",
-    "骑进山水画，再骑回周末。",
+    "周末的山水，骑着车慢慢看。",
     "山水骑手",
     "forest",
   ],
   [
     "9 月底—10 月初",
     "荷德奥",
-    "国庆大长线，阿姆斯特丹、科隆、慕尼黑、湖区、维也纳",
-    "这一次，把地图展开五遍。",
+    "中秋国庆 11 天，阿姆斯特丹、科隆、慕尼黑、湖区、维也纳",
+    "中秋国庆，11 天穿过荷兰、德国和奥地利。",
     "长线旅行家",
     "snow",
   ],
@@ -75,7 +75,7 @@ export const route = [
     "10 月",
     "首尔",
     "单休看演唱会，还顺便完成跨境往返",
-    "单休，也够跨境往返听场演唱会。",
+    "单休跨境看 con，忙碌且幸福。",
     "时间管理师",
     "night",
   ],
@@ -83,12 +83,15 @@ export const route = [
     "11 月",
     "澳门",
     "JX 演唱会，票钱是最大支出",
-    "JX 开唱。年度副本里，门票才是大头。",
+    "JX 一开唱，澳门这趟最贵的就是门票。",
     "安可玩家",
     "night",
   ],
 ];
 export const stops = ["阿姆斯特丹", "科隆", "慕尼黑", "湖区", "维也纳"];
+export function stopsFor(id: number) {
+  return id === 4 ? ["薄荷岛", "Oslob", "墨宝"] : id === 8 ? stops : [];
+}
 export type Asset = {
   id: string;
   name: string;
@@ -178,8 +181,11 @@ export function frames(t: Trip, seconds: number, all: boolean, style: number) {
     all ? Infinity : Math.max(3, Math.floor(seconds + 0.00001) - 2),
     t.seed,
   );
-  if (t.id === 8 && chosen.every((f) => f.stop))
-    chosen.sort((a, b) => stops.indexOf(a.stop!) - stops.indexOf(b.stop!));
+  const itinerary = stopsFor(t.id);
+  if (itinerary.length && chosen.every((f) => f.stop))
+    chosen.sort(
+      (a, b) => itinerary.indexOf(a.stop!) - itinerary.indexOf(b.stop!),
+    );
   const groups: Asset[][] = [];
   for (const f of chosen) {
     const last = groups.at(-1);

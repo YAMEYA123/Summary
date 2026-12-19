@@ -516,3 +516,24 @@ aside {
     object-fit: contain;
   }
 }
+
+.journal {
+  padding: 12px 0;
+  border-block: 1px dashed #74587d;
+  margin-bottom: 16px;
+}
+.journal summary {
+  color: #ffdc81;
+}
+.journal a,
+.source {
+  display: block;
+  color: #ffdda0;
+  padding: 12px 0;
+  font-size: 14px;
+  text-underline-offset: 4px;
+  line-height: 1.6;
+}
+.journal a + a {
+  border-top: 1px solid #48365b;
+}
