@@ -28,3 +28,14 @@ for (const size of [100, 300, 500]) {
     assert.deepEqual(compose(trips, length, 0), result);
   }
 }
+
+import { events, cue } from "../src/events.ts";
+assert.equal(events.length, 11);
+for (const t of fresh()) {
+  assert.equal(t.badge, events[t.id][1]);
+  assert.equal(cue(t.id, 0.3, 0), "");
+  assert.ok(cue(t.id, 0.6, 0));
+  assert.ok(cue(t.id, 0.8, 2));
+}
+const tour = compose(fresh(), 150, 1);
+assert.equal(tour.result.at(-1)?.end, 133);

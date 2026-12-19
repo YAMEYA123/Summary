@@ -25,7 +25,7 @@ with sync_playwright() as pw, TemporaryDirectory(dir='.') as tmp:
     a.get_by_text('旅行地图').click()
     assert a.locator('.path button').count()==11
     assert a.locator('.journal a').count()==10
-    assert '7 趟标注不请假' in a.inner_text('main')
+    assert '系统耐心有限' in a.inner_text('main')
     assert a.locator('.journal a').nth(4).get_attribute('href').endswith('3ur0h2E1v7u')
     a.locator('.path button').nth(4).click()
     assert '薄荷岛' in a.inner_text('.caption')
@@ -62,10 +62,16 @@ with sync_playwright() as pw, TemporaryDirectory(dir='.') as tmp:
     assert b.locator('.grid img').first.evaluate('img=>img.src.startsWith("blob:") && img.naturalWidth>0'),errors
     b.keyboard.press('Escape')
     b.get_by_text('← 首页').click()
-    b.evaluate("()=>{let raf=window.requestAnimationFrame.bind(window), start=performance.now();window.requestAnimationFrame=fn=>raf(t=>fn(start+(t-start)*30))}")
+    b.evaluate("""()=>{window.q=[];window.requestAnimationFrame=fn=>q.push(fn)
+    window.tick=seconds=>q.splice(0).forEach(fn=>fn(window.base+seconds*1000))}""")
     b.get_by_text('● 录屏模式').click()
-    b.wait_for_timeout(5600)
-    assert '年度通关' in b.inner_text('main'),errors
+    b.evaluate('window.base=performance.now()')
+    for t,needle in [(1,'2'),(5.5,'动机分析失败'),(18,'回流票'),(40,'08:00'),(137,'年度通关'),(141.5,'存档成功'),(144,'异常操作'),(148,'你又在干什么'),(150,'换个地方出发'),(153.5,'读取玩家存档')]:
+        b.evaluate('t=>tick(t)',t)
+        b.wait_for_timeout(400 if t in (18,148) else 60)
+        assert needle in b.inner_text('main'),(t,b.inner_text('main'),errors)
+        if t in (18,148):
+            b.screenshot(path='dist/preview'+str(t)+'.png')
     assert not b.locator('button').count()
     assert not errors,errors
     print('11 stops, highlights, reload, ZIP cross-context restore, playback and recording passed')

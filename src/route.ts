@@ -4,7 +4,7 @@ export const route = [
     "厦门",
     "新年第一飞，周末看海",
     "新年第一飞，周末就去厦门看海。",
-    "听海者",
+    "回流票幸运儿",
     "sea",
   ],
   [
@@ -12,7 +12,7 @@ export const route = [
     "西双版纳",
     "冬天也能钻进热带",
     "不用请假，也能从一月钻进热带。",
-    "反季节玩家",
+    "物理逃冬",
     "forest",
   ],
   [
@@ -20,7 +20,7 @@ export const route = [
     "成都 / 毕棚沟",
     "凌晨落地、雪山、火锅和极限返程",
     "凌晨落地，雪山接火锅，返程才是极限运动。",
-    "冰火双修",
+    "极限特种兵",
     "snow",
   ],
   [
@@ -28,7 +28,7 @@ export const route = [
     "银川",
     "清明三天，西北旷野",
     "清明三天，西北的旷野比想象中松弛。",
-    "旷野漫游者",
+    "时间压缩大师",
     "sand",
   ],
   [
@@ -36,7 +36,7 @@ export const route = [
     "菲律宾",
     "薄荷岛、Oslob、墨宝、海龟与潜水",
     "从薄荷岛到 Oslob，再到墨宝。下水，找海龟！",
-    "海龟队友",
+    "随机航线",
     "sea",
   ],
   [
@@ -44,7 +44,7 @@ export const route = [
     "景德镇",
     "摆烂式周末，陶瓷与高铁",
     "高铁负责赶路，我负责摆烂和看陶瓷。",
-    "周末慢放",
+    "说走就走",
     "city",
   ],
   [
@@ -52,7 +52,7 @@ export const route = [
     "贵州安顺",
     "瀑布、飞行和周末冲刺",
     "打个飞的去看瀑布，周末冲刺成功。",
-    "追瀑人",
+    "午夜提车人",
     "forest",
   ],
   [
@@ -60,7 +60,7 @@ export const route = [
     "桂林阳朔",
     "山水、骑行和短途往返",
     "周末的山水，骑着车慢慢看。",
-    "山水骑手",
+    "课文实景验证员",
     "forest",
   ],
   [
@@ -68,7 +68,7 @@ export const route = [
     "荷德奥",
     "中秋国庆 11 天，阿姆斯特丹、科隆、慕尼黑、湖区、维也纳",
     "中秋国庆，11 天穿过荷兰、德国和奥地利。",
-    "长线旅行家",
+    "三国通关",
     "snow",
   ],
   [
@@ -76,7 +76,7 @@ export const route = [
     "首尔",
     "单休看演唱会，还顺便完成跨境往返",
     "单休跨境看 con，忙碌且幸福。",
-    "时间管理师",
+    "追星远征军",
     "night",
   ],
   [
@@ -84,7 +84,7 @@ export const route = [
     "澳门",
     "JX 演唱会，票钱是最大支出",
     "JX 一开唱，澳门这趟最贵的就是门票。",
-    "安可玩家",
+    "钱包献祭成功",
     "night",
   ],
 ];
@@ -221,16 +221,16 @@ export function compose(
   const weights = trips.map((t) =>
     t.lock
       ? 0
-      : (t.id === 8 ? 2 : 1) +
+      : [5, 5, 7, 4, 10, 4, 5, 4, 15, 5, 6][t.id] / 5 +
         Math.sqrt(t.files.length) * 0.1 +
         t.files.filter((f) => f.star).length * 0.1,
   );
   const total = weights.reduce((a, b) => a + b, 0) || 1;
   const spare = Math.max(
     0,
-    length - 12 - trips.reduce((a, t) => a + (t.lock || 5), 0),
+    length - 25 - trips.reduce((a, t) => a + (t.lock || 5), 0),
   );
-  let cursor = 5;
+  let cursor = 8;
   const result = trips.map((t, i) => {
     let seconds = t.lock || 5 + (spare * weights[i]) / total;
     const shots = frames(t, seconds, !length, style);
@@ -256,5 +256,5 @@ export function compose(
     });
     return { start, end: cursor, parts, t };
   });
-  return { result, total: cursor + 7 };
+  return { result, total: cursor + 17 };
 }

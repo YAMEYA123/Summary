@@ -20,3 +20,9 @@
 运行 `npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`。最后一步需要 Python Playwright 和 Chromium。测试使用浏览器截图与合成元数据，不包含私人影像。
 
 [设计与编排细节](docs/design.md)
+
+## 喜剧版和 Pages 发布
+
+「编辑旅程 → 年度放映」可调吐槽密度、试看结尾。默认中档。旧存档继续使用已保存的字幕和徽章。原笔记链接、地点和部分旅行开销写在公开代码里。用户导入的文件仅在本机使用。
+
+仓库设置 → Pages → Build and deployment → Source 选择 GitHub Actions。向 main 推送或手动运行 Travel Quest Pages 工作流。构建任务执行类型检查、编排测试并构建单文件，部署任务只发布 dist。成功后从 Actions 的 github-pages 环境访问网站。文件版与 Pages 版的浏览器存储分开，迁移用完整 ZIP。

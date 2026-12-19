@@ -26,6 +26,4 @@ const titles = [
 export const notes = titles.map((title, i) => ({
   title,
   url: "https://xhslink.com/o/" + ids[i],
-  noLeave: title.includes("不请假"),
 }));
-export const recorded = notes.filter((n) => n.noLeave).length;

@@ -45,7 +45,26 @@ const visited = computed(() => p.value.trips.filter((x) => x.seen).length);
 const wall = computed(() =>
   timeline.value.result.flatMap((s) => s.parts[0].files.slice(0, 1)),
 );
-import { notes, recorded } from "./notes";
+import { notes } from "./notes";
+import { events, cue } from "./events";
+import SystemMessage from "./SystemMessage.vue";
+import GameHUD from "./GameHUD.vue";
+import EndingScene from "./EndingScene.vue";
+const phase = computed(() =>
+  scene.value
+    ? (clock.value - scene.value.start) / (scene.value.end - scene.value.start)
+    : 0,
+);
+const message = computed(() =>
+  scene.value ? cue(scene.value.t.id, phase.value, p.value.density ?? 1) : "",
+);
+const ending = computed(() => clock.value - timeline.value.total + 17);
+const photos = computed(() => wall.value.map((a) => a.thumb));
+const closing = ref(false);
+function previewEnding() {
+  play(-1, false, true);
+}
+
 const chapter = computed(() => {
   let s = scene.value;
   if (!s) return "";
@@ -88,7 +107,7 @@ async function persist() {
 }
 onMounted(async () => {
   try {
-    p.value = (await load()) || blank();
+    p.value = { ...blank(), ...(await load()) };
     notice.value = "本地存档";
   } catch {
     notice.value = "仅本次可用，请及时备份";
@@ -263,7 +282,7 @@ function exit() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   persist();
 }
-function play(i = -1, rec = false) {
+function play(i = -1, rec = false, endOnly = false) {
   if (
     rec &&
     !confirm("请先开启系统录屏。确定后倒数 3 秒，片尾停留。点击画面退出。")
@@ -277,11 +296,19 @@ function play(i = -1, rec = false) {
     audio ??= new AudioContext();
     audio.resume();
   } catch {}
-  const offset = i >= 0 ? timeline.value.result[i].start : rec ? -3 : 0;
+  closing.value = endOnly;
+  const offset = endOnly
+    ? timeline.value.total - 17
+    : i >= 0
+      ? timeline.value.result[i].start
+      : rec
+        ? -3
+        : 0;
   const begin = performance.now();
   clock.value = offset;
   view.value = "play";
-  let last = -1,
+  let finishStep = 0,
+    last = -1,
     started = false;
   function run(now: number) {
     clock.value = offset + Math.max(0, now - begin) / 1000;
@@ -305,12 +332,22 @@ function play(i = -1, rec = false) {
       last = s.t.id;
       ding(660);
     }
-    if (i < 0)
+    if (i < 0 && !closing.value)
       for (const item of timeline.value.result)
         if (clock.value >= item.end) item.t.seen = true;
+    if (ending.value >= 0) {
+      const step = [0, 5, 7, 8, 9.5, 11.6, 13.5, 16].filter(
+        (n) => ending.value >= n,
+      ).length;
+      if (step !== finishStep) {
+        finishStep = step;
+        if (step >= 3) music.pause();
+        if (step !== 3) ding([0, 880, 660, 0, 190, 580, 330, 740, 990][step]);
+      }
+    }
     if (clock.value >= timeline.value.total) {
       music.pause();
-      ding(880);
+
       if (!rec) exit();
       return;
     }
@@ -351,7 +388,7 @@ function recover(e: Event) {
     task("恢复中", async () => {
       const next = await restore(f);
       snapshot();
-      p.value = next;
+      p.value = { ...blank(), ...next };
       index.value = 0;
     });
 }
@@ -367,7 +404,7 @@ function recover(e: Event) {
         <b>✦　T R A V E L　Q U E S T　✦</b>
         <h1>周末出逃记</h1>
         <strong>{{ subtitle }}</strong>
-        <p>11 次出发　·　1 份年度存档</p>
+        <p>11 次出发　·　系统仍在尝试理解你</p>
       </section>
       <nav>
         <button class="gold" @click="play()">
@@ -386,12 +423,7 @@ function recover(e: Event) {
         ><b>记忆碎片　{{ visited }} / 11</b>
       </header>
       <h2>出逃路线</h2>
-      <p>
-        苏A牛马出逃档案 · {{ notes.length }} 篇笔记，{{
-          recorded
-        }}
-        趟标注不请假。
-      </p>
+      <p>11 关 · {{ notes.length }} 篇旅行笔记 · 系统耐心有限</p>
       <details class="journal">
         <summary>翻阅我的小红书笔记</summary>
         <template v-for="t in p.trips" :key="t.id"
@@ -412,7 +444,7 @@ function recover(e: Event) {
           :class="{ lit: t.seen }"
         >
           <small>{{ t.seen ? "★" : "LV." + num(i + 1) }}　{{ t.month }}</small
-          >{{ t.name }}<small>{{ t.badge }}</small>
+          >{{ t.name }}<small>{{ events[t.id][0] }}</small>
         </button>
       </div>
       <button class="gold" @click="play()">从头放映</button>
@@ -524,6 +556,16 @@ function recover(e: Event) {
       </div>
       <h3>年度放映</h3>
       <div class="flex">
+        <label
+          >吐槽密度
+          <select v-model="p.density">
+            <option :value="0">低 · 只抖包袱</option>
+            <option :value="1">中 · 有来有回</option>
+            <option :value="2">高 · 全程碎碎念</option>
+          </select></label
+        ><button @click="previewEnding">试看结尾</button>
+      </div>
+      <div class="flex">
         <select v-model="p.length" aria-label="时长">
           <option :value="90">极速 90 秒</option>
           <option :value="150">年度 150 秒</option>
@@ -593,13 +635,24 @@ function recover(e: Event) {
       </details>
     </section>
     <section v-else class="show" :class="'style' + p.style" @click="exit">
-      <template v-if="clock < 5"
-        ><section class="cover">
-          <b>{{ p.year }}　✦　TRAVEL QUEST</b>
-          <h1>{{ clock < 0 ? Math.ceil(-clock) : "周末出逃记" }}</h1>
-          <strong v-if="clock >= 0">{{ subtitle }}</strong>
-        </section></template
-      >
+      <section v-if="clock < 8" class="cover boot">
+        <h1 v-if="clock < 0">{{ Math.ceil(-clock) }}</h1>
+        <template v-else-if="clock < 2"
+          ><b>TRAVEL QUEST / {{ p.year }}</b>
+          <h2>正在读取玩家存档……</h2></template
+        >
+        <template v-else-if="clock < 4"
+          ><b>⚠ 检测到异常行为</b>
+          <h2>一年出发 11 次</h2>
+          <strong>动机分析失败。</strong></template
+        >
+        <template v-else
+          ><b>PLAYER 01　/　{{ p.player }}</b>
+          <h1>周末出逃记</h1>
+          <strong>职业：游客　副业：上班</strong>
+          <p>行动力 SSS　睡眠需求存疑　技能「来都来了」</p></template
+        >
+      </section>
       <template v-else-if="scene">
         <div
           v-if="shot?.files.length"
@@ -634,43 +687,31 @@ function recover(e: Event) {
           <h2>{{ scene.t.name }}</h2>
           <strong>{{ phrase }}</strong>
         </div>
-        <section class="caption" :key="scene.t.id">
+        <GameHUD :id="scene.t.id" :phase="phase" />
+        <SystemMessage
+          :id="scene.t.id"
+          :phase="phase"
+          :density="p.density ?? 1"
+        />
+        <section v-if="!message" class="caption" :key="scene.t.id">
           <b>{{
-            clock > scene.end - 2
-              ? "★ 通关"
-              : shot?.files[0]?.stop ||
-                (notes[scene.t.id]?.noLeave
-                  ? "✦ 不请假通关挑战"
-                  : scene.t.id === 8
-                    ? "中秋国庆 · 11 天"
-                    : scene.t.id === 4
-                      ? "海岛三站"
-                      : scene.t.id === 9
-                        ? "单休看 con"
-                        : "JX 演唱会")
-          }}</b><template v-if="shot?.files.length"
+            phase > 0.92 ? "★ " + scene.t.badge : events[scene.t.id][0]
+          }}</b>
+          <template v-if="shot?.files.length"
             ><h2>{{ scene.t.name }}</h2>
-            <strong>{{ scene.t.line }}</strong></template
+            <strong>{{ shot.files[0]?.stop || scene.t.line }}</strong></template
           >
-          <p v-else>{{ chapter || scene.t.badge }}</p>
+          <p v-else>
+            {{
+              chapter ||
+              (phase > 0.92
+                ? "通关！"
+                : "LV. " + num(timeline.result.indexOf(scene) + 1))
+            }}
+          </p>
         </section>
       </template>
-      <template v-else>
-        <div v-if="clock < timeline.total - 4 && wall.length" class="wall">
-          <img v-for="a in wall" :src="a.thumb" />
-        </div>
-        <section v-else-if="clock < timeline.total - 4" class="cover">
-          <b>MEMORY × 11</b>
-          <h2>年度足迹</h2>
-          <p>{{ p.trips.map((t) => t.name).join(" · ") }}</p>
-        </section>
-        <section v-else class="cover">
-          <b>★　YEAR CLEAR　★</b>
-          <h1>年度通关</h1>
-          <strong>11 次出发 · {{ visited }} 枚徽章</strong>
-          <p>下一年，还要继续出逃。</p>
-        </section>
-      </template>
+      <EndingScene v-else :elapsed="ending" :photos="photos" :year="p.year" />
     </section>
     <aside v-if="busy">
       {{ busy }}
